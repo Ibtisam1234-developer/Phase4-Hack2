@@ -1,0 +1,8 @@
+# Task: T014 | Spec: US-03, sp.plan.md §4.5
+# Frontend Helm Chart Metadata
+apiVersion: v2
+name: todo-frontend
+description: Next.js frontend for Todo application
+type: application
+version: 0.1.0
+appVersion: "phase4"

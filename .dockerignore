@@ -1,0 +1,65 @@
+# Task: T006 | Spec: US-02, sp.plan.md §4.2
+# Frontend .dockerignore - Exclude files from Docker build context
+
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Next.js build output
+.next/
+out/
+
+# Environment files (secrets must never be in image)
+.env*
+!.env.example
+
+# Documentation
+*.md
+README*
+CHANGELOG*
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Testing
+coverage/
+.nyc_output/
+
+# Backend code (not needed for frontend image)
+backend/
+
+# Infrastructure files
+infra/
+
+# Specs and documentation
+specs/
+history/
+
+# Build artifacts
+*.log
+.cache/
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Claude and AI assistant files
+.claude/
+.specify/

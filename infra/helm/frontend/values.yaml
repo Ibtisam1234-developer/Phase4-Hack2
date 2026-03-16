@@ -1,0 +1,57 @@
+# Task: T014 | Spec: US-03, sp.plan.md §4.5
+# Frontend Helm Chart Default Values
+
+replicaCount: 1
+
+image:
+  repository: todo-frontend
+  pullPolicy: Never  # Use local image (built with docker build)
+  tag: "phase4"
+
+service:
+  type: ClusterIP
+  port: 3000
+  targetPort: 3000
+
+ingress:
+  enabled: true
+  className: nginx
+  host: todo.local
+  path: /
+  pathType: Prefix
+
+env:
+  # Runtime environment variables
+  NEXT_PUBLIC_API_URL: "http://localhost:8000"
+  NEXTAUTH_URL: "http://localhost:3000"
+  BETTER_AUTH_URL: "http://localhost:3000"
+  HOSTNAME: "0.0.0.0"
+
+secrets:
+  # Reference to Kubernetes secret
+  name: todo-secrets
+  keys:
+    - BETTER_AUTH_SECRET
+    - DATABASE_URL
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 250m
+    memory: 256Mi
+
+livenessProbe:
+  httpGet:
+    path: /
+    port: 3000
+  initialDelaySeconds: 10
+  periodSeconds: 10
+
+readinessProbe:
+  httpGet:
+    path: /
+    port: 3000
+  initialDelaySeconds: 5
+  periodSeconds: 5

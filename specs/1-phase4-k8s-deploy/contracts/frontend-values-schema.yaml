@@ -1,0 +1,217 @@
+# Frontend Helm Chart Values Schema
+
+**Chart**: todo-frontend
+**Version**: 0.1.0
+**App Version**: phase4
+
+## Schema Definition
+
+This document defines the structure and validation rules for `values.yaml` in the todo-frontend Helm chart.
+
+## Values Structure
+
+```yaml
+# Docker image configuration
+image:
+  repository: string          # Docker image repository name
+  tag: string                 # Image tag (default: "phase4")
+  pullPolicy: string          # Image pull policy (default: "IfNotPresent")
+                             # Valid values: Always, IfNotPresent, Never
+
+# Replica configuration
+replicaCount: integer         # Number of pod replicas (default: 1)
+                             # Min: 1, Max: 3 (constrained by Minikube resources)
+
+# Resource allocation
+resources:
+  requests:
+    cpu: string              # CPU request (default: "250m")
+                             # Format: millicores (e.g., "250m") or cores (e.g., "0.25")
+    memory: string           # Memory request (default: "256Mi")
+                             # Format: Mi or Gi (e.g., "256Mi", "1Gi")
+  limits:
+    cpu: string              # CPU limit (default: "500m")
+                             # Must be >= requests.cpu
+    memory: string           # Memory limit (default: "512Mi")
+                             # Must be >= requests.memory
+
+# Environment variables (from Kubernetes ConfigMap)
+env:
+  NEXT_PUBLIC_API_URL:
+    configMapKeyRef:
+      name: string           # ConfigMap name (default: "todo-frontend-config")
+      key: string            # ConfigMap key (default: "NEXT_PUBLIC_API_URL")
+  NEXT_PUBLIC_OPENAI_DOMAIN_KEY:
+    configMapKeyRef:
+      name: string           # ConfigMap name (default: "todo-frontend-config")
+      key: string            # ConfigMap key (default: "NEXT_PUBLIC_OPENAI_DOMAIN_KEY")
+
+# Service configuration
+service:
+  type: string               # Service type (default: "NodePort")
+                             # Valid values: ClusterIP, NodePort, LoadBalancer
+                             # Note: NodePort required for Minikube local access
+  port: integer              # Service port (default: 3000)
+  targetPort: integer        # Container port (default: 3000)
+  nodePort: integer          # NodePort (default: 30080)
+                             # Valid range: 30000-32767
+
+# Health check configuration (optional for Next.js)
+livenessProbe:
+  httpGet:
+    path: string             # Health check path (default: "/")
+    port: integer            # Health check port (default: 3000)
+  initialDelaySeconds: integer  # Delay before first probe (default: 30)
+  periodSeconds: integer        # Probe frequency (default: 30)
+  timeoutSeconds: integer       # Probe timeout (default: 5)
+  failureThreshold: integer     # Failures before restart (default: 3)
+
+readinessProbe:
+  httpGet:
+    path: string             # Readiness check path (default: "/")
+    port: integer            # Readiness check port (default: 3000)
+  initialDelaySeconds: integer  # Delay before first probe (default: 10)
+  periodSeconds: integer        # Probe frequency (default: 10)
+  timeoutSeconds: integer       # Probe timeout (default: 5)
+  failureThreshold: integer     # Failures before unready (default: 3)
+
+# Security context
+securityContext:
+  runAsUser: integer         # User ID to run as (default: 1000)
+  runAsGroup: integer        # Group ID to run as (default: 1000)
+  fsGroup: integer           # Filesystem group (default: 1000)
+  runAsNonRoot: boolean      # Enforce non-root (default: true)
+  readOnlyRootFilesystem: boolean  # Read-only root FS (default: false)
+                                   # Note: Next.js may need writable /tmp
+```
+
+## Example values.yaml
+
+```yaml
+image:
+  repository: todo-frontend
+  tag: phase4
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+env:
+  NEXT_PUBLIC_API_URL:
+    configMapKeyRef:
+      name: todo-frontend-config
+      key: NEXT_PUBLIC_API_URL
+  NEXT_PUBLIC_OPENAI_DOMAIN_KEY:
+    configMapKeyRef:
+      name: todo-frontend-config
+      key: NEXT_PUBLIC_OPENAI_DOMAIN_KEY
+
+service:
+  type: NodePort
+  port: 3000
+  targetPort: 3000
+  nodePort: 30080
+
+livenessProbe:
+  httpGet:
+    path: /
+    port: 3000
+  initialDelaySeconds: 30
+  periodSeconds: 30
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /
+    port: 3000
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+securityContext:
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  runAsNonRoot: true
+  readOnlyRootFilesystem: false
+```
+
+## Validation Rules
+
+### Required Fields
+- `image.repository` (string, non-empty)
+- `image.tag` (string, non-empty)
+- `replicaCount` (integer, >= 1)
+- `resources.requests.cpu` (string, valid CPU format)
+- `resources.requests.memory` (string, valid memory format)
+- `resources.limits.cpu` (string, valid CPU format)
+- `resources.limits.memory` (string, valid memory format)
+- `env.NEXT_PUBLIC_API_URL.configMapKeyRef.name` (string, non-empty)
+- `env.NEXT_PUBLIC_API_URL.configMapKeyRef.key` (string, non-empty)
+- `env.NEXT_PUBLIC_OPENAI_DOMAIN_KEY.configMapKeyRef.name` (string, non-empty)
+- `env.NEXT_PUBLIC_OPENAI_DOMAIN_KEY.configMapKeyRef.key` (string, non-empty)
+
+### Constraints
+- `replicaCount`: 1 <= value <= 3 (Minikube resource constraint)
+- `resources.limits.cpu` >= `resources.requests.cpu`
+- `resources.limits.memory` >= `resources.requests.memory`
+- `service.type`: Must be one of [ClusterIP, NodePort, LoadBalancer]
+- `service.type`: Should be NodePort for Minikube local access
+- `service.nodePort`: 30000 <= value <= 32767 (Kubernetes NodePort range)
+- `securityContext.runAsUser`: Must be 1000 (non-root requirement)
+- `securityContext.runAsNonRoot`: Must be true (security requirement)
+
+## Differences from Backend Chart
+
+1. **Environment Variables**: Uses ConfigMap instead of Secrets (non-sensitive data)
+2. **Service Type**: Defaults to NodePort (backend uses ClusterIP)
+3. **Health Checks**: Uses root path `/` instead of `/health`
+4. **NodePort**: Includes nodePort configuration for external access
+
+## Usage with helm lint
+
+Validate values.yaml against this schema:
+
+```bash
+helm lint infra/helm/todo-frontend --values infra/helm/todo-frontend/values.yaml
+```
+
+## Usage with helm install
+
+Install with custom values:
+
+```bash
+helm install todo-frontend infra/helm/todo-frontend \
+  --namespace todo-app \
+  --set replicaCount=2 \
+  --set service.nodePort=30090
+```
+
+Or with values file:
+
+```bash
+helm install todo-frontend infra/helm/todo-frontend \
+  --namespace todo-app \
+  --values custom-values.yaml
+```
+
+## Accessing the Frontend
+
+After deployment, access the frontend via:
+
+```bash
+# Get the URL
+minikube service todo-frontend -n todo-app --url
+
+# Or use port forwarding
+kubectl port-forward -n todo-app svc/todo-frontend 3000:3000
+```

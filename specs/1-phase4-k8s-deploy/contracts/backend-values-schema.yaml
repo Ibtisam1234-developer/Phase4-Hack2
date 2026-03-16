@@ -1,0 +1,202 @@
+# Backend Helm Chart Values Schema
+
+**Chart**: todo-backend
+**Version**: 0.1.0
+**App Version**: phase4
+
+## Schema Definition
+
+This document defines the structure and validation rules for `values.yaml` in the todo-backend Helm chart.
+
+## Values Structure
+
+```yaml
+# Docker image configuration
+image:
+  repository: string          # Docker image repository name
+  tag: string                 # Image tag (default: "phase4")
+  pullPolicy: string          # Image pull policy (default: "IfNotPresent")
+                             # Valid values: Always, IfNotPresent, Never
+
+# Replica configuration
+replicaCount: integer         # Number of pod replicas (default: 1)
+                             # Min: 1, Max: 3 (constrained by Minikube resources)
+
+# Resource allocation
+resources:
+  requests:
+    cpu: string              # CPU request (default: "250m")
+                             # Format: millicores (e.g., "250m") or cores (e.g., "0.25")
+    memory: string           # Memory request (default: "256Mi")
+                             # Format: Mi or Gi (e.g., "256Mi", "1Gi")
+  limits:
+    cpu: string              # CPU limit (default: "500m")
+                             # Must be >= requests.cpu
+    memory: string           # Memory limit (default: "512Mi")
+                             # Must be >= requests.memory
+
+# Environment variables (from Kubernetes Secrets)
+env:
+  DATABASE_URL:
+    secretKeyRef:
+      name: string           # Secret name (default: "todo-backend-secrets")
+      key: string            # Secret key (default: "DATABASE_URL")
+  OPENAI_API_KEY:
+    secretKeyRef:
+      name: string           # Secret name (default: "todo-backend-secrets")
+      key: string            # Secret key (default: "OPENAI_API_KEY")
+  BETTER_AUTH_SECRET:
+    secretKeyRef:
+      name: string           # Secret name (default: "todo-backend-secrets")
+      key: string            # Secret key (default: "BETTER_AUTH_SECRET")
+
+# Service configuration
+service:
+  type: string               # Service type (default: "ClusterIP")
+                             # Valid values: ClusterIP, NodePort, LoadBalancer
+  port: integer              # Service port (default: 8000)
+  targetPort: integer        # Container port (default: 8000)
+
+# Health check configuration
+livenessProbe:
+  httpGet:
+    path: string             # Health check path (default: "/health")
+    port: integer            # Health check port (default: 8000)
+  initialDelaySeconds: integer  # Delay before first probe (default: 30)
+  periodSeconds: integer        # Probe frequency (default: 30)
+  timeoutSeconds: integer       # Probe timeout (default: 5)
+  failureThreshold: integer     # Failures before restart (default: 3)
+
+readinessProbe:
+  httpGet:
+    path: string             # Readiness check path (default: "/health")
+    port: integer            # Readiness check port (default: 8000)
+  initialDelaySeconds: integer  # Delay before first probe (default: 10)
+  periodSeconds: integer        # Probe frequency (default: 10)
+  timeoutSeconds: integer       # Probe timeout (default: 5)
+  failureThreshold: integer     # Failures before unready (default: 3)
+
+# Security context
+securityContext:
+  runAsUser: integer         # User ID to run as (default: 1000)
+  runAsGroup: integer        # Group ID to run as (default: 1000)
+  fsGroup: integer           # Filesystem group (default: 1000)
+  runAsNonRoot: boolean      # Enforce non-root (default: true)
+  readOnlyRootFilesystem: boolean  # Read-only root FS (default: false)
+                                   # Note: May need writable /tmp for Python
+```
+
+## Example values.yaml
+
+```yaml
+image:
+  repository: todo-backend
+  tag: phase4
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+env:
+  DATABASE_URL:
+    secretKeyRef:
+      name: todo-backend-secrets
+      key: DATABASE_URL
+  OPENAI_API_KEY:
+    secretKeyRef:
+      name: todo-backend-secrets
+      key: OPENAI_API_KEY
+  BETTER_AUTH_SECRET:
+    secretKeyRef:
+      name: todo-backend-secrets
+      key: BETTER_AUTH_SECRET
+
+service:
+  type: ClusterIP
+  port: 8000
+  targetPort: 8000
+
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 8000
+  initialDelaySeconds: 30
+  periodSeconds: 30
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /health
+    port: 8000
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+securityContext:
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  runAsNonRoot: true
+  readOnlyRootFilesystem: false
+```
+
+## Validation Rules
+
+### Required Fields
+- `image.repository` (string, non-empty)
+- `image.tag` (string, non-empty)
+- `replicaCount` (integer, >= 1)
+- `resources.requests.cpu` (string, valid CPU format)
+- `resources.requests.memory` (string, valid memory format)
+- `resources.limits.cpu` (string, valid CPU format)
+- `resources.limits.memory` (string, valid memory format)
+- `env.DATABASE_URL.secretKeyRef.name` (string, non-empty)
+- `env.DATABASE_URL.secretKeyRef.key` (string, non-empty)
+- `env.OPENAI_API_KEY.secretKeyRef.name` (string, non-empty)
+- `env.OPENAI_API_KEY.secretKeyRef.key` (string, non-empty)
+- `env.BETTER_AUTH_SECRET.secretKeyRef.name` (string, non-empty)
+- `env.BETTER_AUTH_SECRET.secretKeyRef.key` (string, non-empty)
+
+### Constraints
+- `replicaCount`: 1 <= value <= 3 (Minikube resource constraint)
+- `resources.limits.cpu` >= `resources.requests.cpu`
+- `resources.limits.memory` >= `resources.requests.memory`
+- `service.type`: Must be one of [ClusterIP, NodePort, LoadBalancer]
+- `securityContext.runAsUser`: Must be 1000 (non-root requirement)
+- `securityContext.runAsNonRoot`: Must be true (security requirement)
+
+## Usage with helm lint
+
+Validate values.yaml against this schema:
+
+```bash
+helm lint infra/helm/todo-backend --values infra/helm/todo-backend/values.yaml
+```
+
+## Usage with helm install
+
+Install with custom values:
+
+```bash
+helm install todo-backend infra/helm/todo-backend \
+  --namespace todo-app \
+  --set replicaCount=2 \
+  --set resources.requests.cpu=500m
+```
+
+Or with values file:
+
+```bash
+helm install todo-backend infra/helm/todo-backend \
+  --namespace todo-app \
+  --values custom-values.yaml
+```
